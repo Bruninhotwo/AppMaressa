@@ -1,0 +1,14 @@
+{
+  "name": "Agenda de Plantões",
+  "short_name": "Plantões",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff6f4",
+  "theme_color": "#d9627f",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
