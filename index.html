@@ -79,6 +79,11 @@ input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(-
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
 .toast.on{opacity:1}
 .hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.listh{font:600 18px Fraunces,Georgia,serif;margin:20px 0 6px;color:var(--plum)}
+.listh span{font:400 13px Nunito,sans-serif;color:var(--mute)}
+.edit{margin-left:auto;color:var(--rose);font-weight:700;font-size:13px}
+.exopt{margin-top:10px}
+#fEnd{margin-top:6px;color:var(--plum);font-size:14px}
 .linkbtn{background:none;border:0;color:var(--rose);font:700 13px Nunito,sans-serif;cursor:pointer;padding:0 0 0 6px}
 .ex{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
 .ex th{text-align:left;color:var(--mute);font-size:12px;text-transform:uppercase;padding:6px 4px;border-bottom:2px solid var(--line)}
@@ -96,7 +101,7 @@ input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(-
       <h1 id="titulo">🐾 Agenda de Plantões</h1>
       <div class="sub">Seus plantões organizados, com carinho. <button class="linkbtn" id="nomeBtn">✎ colocar o nome dela</button></div>
     </div>
-    <div class="hbtns"><button class="btn ghost sm" id="lembBtn">🔕 Ativar lembretes</button><button class="btn ghost sm" id="exBtn">📄 Extrato do mês</button><button class="btn" id="novo">+ Novo plantão</button></div>
+    <div class="hbtns"><button class="btn ghost sm" id="lembBtn">🔕 Ativar lembretes</button><button class="btn ghost sm" id="cBtn">🏥 Clínicas</button><button class="btn ghost sm" id="exBtn">📄 Extrato do mês</button><button class="btn" id="novo">+ Novo plantão</button></div>
   </header>
 
   <section class="stats" aria-label="Resumo do mês">
@@ -117,6 +122,8 @@ input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(-
       </div>
       <div class="grid" id="cal"></div>
       <div class="legend" id="legend"></div>
+      <h3 class="listh">Plantões deste mês <span>· toque em um para editar ou excluir</span></h3>
+      <div id="listaMes"></div>
     </section>
     <aside class="card up">
       <h3>Próximos plantões</h3>
@@ -139,8 +146,10 @@ input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(-
       <div><label for="fIni">Início</label><input type="time" id="fIni"></div>
       <div><label for="fFim">Fim</label><input type="time" id="fFim"></div>
     </div>
-    <label for="fLocal">Clínica / Hospital</label>
-    <input id="fLocal" list="locais" placeholder="Ex.: Hospital Vet Pet Amor" autocomplete="off">
+    <label for="fClin">Clínica / Hospital</label>
+    <div class="row" style="grid-template-columns:1fr auto;align-items:center"><select id="fClin"></select><button type="button" class="btn ghost sm" id="novaClin">+ Cadastrar</button></div>
+    <div id="fEnd"></div>
+    <input id="fLocal" type="hidden">
     <datalist id="locais"></datalist>
     <div class="row">
       <div><label for="fValor">Valor (R$)</label><input type="number" id="fValor" inputmode="decimal" min="0" step="10" placeholder="0"></div>
@@ -149,6 +158,7 @@ input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(-
     </div>
     <label for="fObs">Observações</label>
     <textarea id="fObs" rows="2" placeholder="Contato, setor, lembretes…"></textarea>
+    <div id="serieRow" style="display:none"><label style="display:flex;gap:8px;align-items:center;color:var(--plum)"><input type="checkbox" id="fSerie" style="width:auto"><span id="serieTxt"></span></label></div>
     <div class="actions">
       <button class="btn ghost" id="cancelar">Fechar</button>
       <button class="btn" id="salvar">Salvar plantão</button>
@@ -158,10 +168,19 @@ input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(-
 </div>
 <div class="overlay" id="ov2" role="dialog" aria-modal="true" aria-labelledby="exTit"><div class="sheet" style="max-width:640px">
 <h3 id="exTit">Extrato</h3><div class="sub" id="exSub"></div>
+<div class="exopt noprint"><label for="exClin">Clínica</label><select id="exClin"></select><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="exVal" checked style="width:auto"> Mostrar valores no extrato</label></div>
 <div style="overflow-x:auto"><table class="ex" id="exTab"></table></div>
 <div class="extot" id="exTot"></div>
 <div class="actions noprint"><button class="btn ghost" id="exFechar">Fechar</button><button class="btn" id="exShare">Compartilhar extrato</button></div>
 <div class="actions noprint"><button class="btn ghost" id="exCsv" style="display:none">Baixar planilha (CSV)</button></div>
+</div></div>
+<div class="overlay" id="ovC" role="dialog" aria-modal="true" aria-labelledby="cTit"><div class="sheet">
+<h3 id="cTit">Clínicas</h3><div class="sub">Cadastre uma vez e escolha na hora de lançar o plantão.</div>
+<label for="cNome">Nome da clínica</label><input id="cNome" maxlength="80" placeholder="Ex.: Hospital Vet Pet Amor">
+<label for="cEnd">Endereço</label><input id="cEnd" maxlength="160" placeholder="Rua, número, bairro, cidade">
+<div class="actions"><button class="btn ghost" id="cFechar">Fechar</button><button class="btn" id="cSalvar">Salvar clínica</button></div>
+<div class="actions" id="cDelRow" style="display:none"><button class="btn danger" id="cExcluir">Excluir esta clínica</button></div>
+<h3 style="margin-top:22px;font-size:18px">Clínicas cadastradas</h3><div id="cLista"></div>
 </div></div>
 <div class="overlay" id="ovP" role="alertdialog" aria-modal="true" aria-labelledby="pTit"><div class="sheet"><h3 id="pTit"></h3><div id="pTxt"></div><div class="actions"><button class="btn" id="pOk">Entendi 💕</button></div></div></div>
 <div class="overlay" id="ovNome" role="dialog" aria-modal="true" aria-labelledby="nTit"><div class="sheet"><h3 id="nTit">Nome da doutora</h3><label for="nomeIn">Como aparece no título (ex.: Dra. Ana Souza)</label><input id="nomeIn" maxlength="60" placeholder="Dra. Nome Sobrenome"><div class="actions"><button class="btn ghost" id="nomeFechar">Cancelar</button><button class="btn" id="nomeSalvar">Salvar</button></div></div></div>
@@ -173,11 +192,11 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const brl=v=>'R$ '+(Math.round(v*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:v%1?2:0});
-let items=[],view=new Date(),editing=null,tipo='dia',store=null,delArmed=false;
+let items=[],clinicas=[],storeC=null,view=new Date(),editing=null,tipo='dia',store=null,delArmed=false;
 view.setDate(1);
 
 /* ---------- armazenamento (banco compartilhado, com reserva local) ---------- */
-function lsLoad(){try{items=JSON.parse(localStorage.getItem('plantoes')||'[]')}catch(e){items=[]}}
+function lsLoad(){try{items=JSON.parse(localStorage.getItem('plantoes')||'[]')}catch(e){items=[]}try{clinicas=JSON.parse(localStorage.getItem('clinicas')||'[]')}catch(e){clinicas=[]}}
 function lsSave(){try{localStorage.setItem('plantoes',JSON.stringify(items))}catch(e){}}
 async function gravar(data,id){
   if(store){const ref=id?store.doc(id):store.doc();await ref.set(data);return}
@@ -194,7 +213,7 @@ async function iniciar(){
   try{
     const db=window.claude?await window.claude.use('db'):null;dbRef=db;
     if(db){
-      store=db.collection('plantoes');
+      store=db.collection('plantoes');storeC=db.collection('clinicas');storeC.onSnapshot(s=>{clinicas=s.docs.map(d=>({id:d.id,...d.data()}));render();pintaClinUI()},()=>{});
       store.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));ok=true;$('status').textContent='✓ Salvo automaticamente no banco de dados';render()},
         ()=>{store=null;lsLoad();$('status').textContent='Salvando neste aparelho';render()});
       return;
@@ -248,9 +267,23 @@ function render(){
     const bb=document.createElement('b');bb.textContent=dd;dt.appendChild(bb);dt.appendChild(document.createTextNode(d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')));
     const tx=document.createElement('div');
     const t1=document.createElement('strong');t1.textContent=it.local||rot(it);
-    const t2=document.createElement('small');t2.textContent=rot(it)+' · '+it.ini+'–'+it.fim;
+    const t2=document.createElement('small');t2.textContent=rot(it)+' · '+it.ini+'–'+it.fim+(endDe(it)?' · 📍 '+endDe(it):'');
     tx.appendChild(t1);tx.appendChild(t2);b.appendChild(dt);b.appendChild(tx);
     b.onclick=()=>abrir(it.data,it);box.appendChild(b);
+  });
+  const lm=$('listaMes');lm.textContent='';
+  if(!mes.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhum plantão neste mês.';lm.appendChild(e)}
+  mes.slice().sort((a,b)=>(a.data+a.ini).localeCompare(b.data+b.ini)).forEach(it=>{
+    const b=document.createElement('button');b.className='item';
+    const dt=document.createElement('div');dt.className='dt';
+    const n2=document.createElement('b');n2.textContent=it.data.slice(8,10);dt.appendChild(n2);dt.appendChild(document.createTextNode(it.data.slice(5,7)+'/'+it.data.slice(2,4)));
+    const tx=document.createElement('div');
+    const t1=document.createElement('strong');t1.textContent=it.local||rot(it);
+    const t2=document.createElement('small');t2.textContent=rot(it)+' · '+it.ini+'–'+it.fim+(it.valor?' · '+brl(Number(it.valor)):'')+(endDe(it)?' · 📍 '+endDe(it):'');
+    tx.appendChild(t1);tx.appendChild(t2);
+    const ed=document.createElement('span');ed.className='edit';ed.textContent='✎ editar';
+    b.appendChild(dt);b.appendChild(tx);b.appendChild(ed);
+    b.onclick=()=>abrir(it.data,it);lm.appendChild(b);
   });
   agendar();const dl=$('locais');dl.textContent='';
   [...new Set(items.map(x=>x.local).filter(Boolean))].forEach(l=>{const o=document.createElement('option');o.value=l;dl.appendChild(o)});
@@ -270,11 +303,14 @@ function abrir(dia,it){
   $('fData').value=dia;
   marcarTipo(it?it.tipo:'dia',!it);
   if(it){$('fIni').value=it.ini;$('fFim').value=it.fim}
-  $('fLocal').value=it?it.local||'':'';
+  $('fLocal').value=it?it.local||'':'';popClin(it);
   $('fValor').value=it&&it.valor?it.valor:'';
   $('fObs').value=it?it.obs||'':'';
   $('fRep').value='0';$('fRep').disabled=!!it;
   $('delRow').style.display=it?'flex':'none';
+  const srx=it&&it.serie,nS=srx?items.filter(z=>z.serie===srx).length:0;
+  $('serieRow').style.display=nS>1?'block':'none';$('fSerie').checked=false;
+  $('serieTxt').textContent='Aplicar a todos os '+nS+' plantões desta série (editar ou excluir)';
   const ul=$('dayList');ul.textContent='';
   if(!it)doDia(dia).forEach(x=>{const li=document.createElement('li');const b=document.createElement('button');b.className='chip t-'+(x.tipo||'dia');b.style.cssText='border:0;margin-top:5px;padding:6px 10px;cursor:pointer;width:100%;text-align:left;font-size:13px';b.textContent='Já agendado: '+(x.local||rot(x))+' · '+x.ini+'–'+x.fim+' (editar)';b.onclick=()=>abrir(dia,x);li.appendChild(b);ul.appendChild(li)});
   $('ov').classList.add('open');
@@ -288,20 +324,21 @@ document.querySelectorAll('.type').length||Object.entries(TIPOS).forEach(([k,v])
 $('salvar').onclick=async()=>{
   const data=$('fData').value;
   if(!data){aviso('Escolha a data 🌸');return}
-  const base={tipo,ini:$('fIni').value||TIPOS[tipo].i,fim:$('fFim').value||TIPOS[tipo].f,local:$('fLocal').value.trim(),valor:Number($('fValor').value)||0,obs:$('fObs').value.trim()};
+  if(!$('fClin').value){aviso('Escolha a clínica 🏥 (ou cadastre uma nova)');return}
+  const base={tipo,ini:$('fIni').value||TIPOS[tipo].i,fim:$('fFim').value||TIPOS[tipo].f,local:$('fLocal').value.trim(),clinicaId:$('fClin').value==='__old'?'':$('fClin').value,valor:Number($('fValor').value)||0,obs:$('fObs').value.trim()};
   try{
-    if(editing){await gravar({...base,data},editing.id)}
+    if(editing){const sr=editing.serie,tudo=sr&&$('fSerie').checked;await gravar({...base,data,...(sr?{serie:sr}:{})},editing.id);if(tudo){for(const x of items.filter(z=>z.serie===sr&&z.id!==editing.id)){await gravar({...base,data:x.data,serie:sr},x.id)}}}
     else{
       const reps=Number($('fRep').value)||0;
       const [y,m,d]=data.split('-').map(Number);
-      for(let i=0;i<=reps;i++){await gravar({...base,data:iso(new Date(y,m-1,d+7*i))})}
+      const sid=reps?'s'+Date.now():null;for(let i=0;i<=reps;i++){await gravar({...base,...(sid?{serie:sid}:{}),data:iso(new Date(y,m-1,d+7*i))})}
     }
     fechar();aviso('Plantão salvo ✨');
   }catch(e){aviso('Não consegui salvar. Tente de novo.')}
 };
 $('excluir').onclick=async()=>{
   if(!delArmed){delArmed=true;$('excluir').textContent='Toque de novo para confirmar';return}
-  try{await apagar(editing.id);fechar();aviso('Plantão removido')}catch(e){aviso('Não consegui excluir.')}
+  try{const sr=editing.serie;if(sr&&$('fSerie').checked){for(const x of items.filter(z=>z.serie===sr)){await apagar(x.id)}}else{await apagar(editing.id)}fechar();aviso('Plantão removido')}catch(e){aviso('Não consegui excluir.')}
 };
 $('cancelar').onclick=fechar;
 $('ov').onclick=e=>{if(e.target===$('ov'))fechar()};
@@ -333,35 +370,35 @@ $('nomeSalvar').onclick=async()=>{
 };
 
 /* extrato */
-function dadosMes(){const y=view.getFullYear(),m=view.getMonth();return items.filter(x=>(x.data||'').startsWith(y+'-'+pad(m+1))).sort((a,b)=>(a.data+a.ini).localeCompare(b.data+b.ini))}
+function dadosMes(){const y=view.getFullYear(),m=view.getMonth();return items.filter(x=>(x.data||'').startsWith(y+'-'+pad(m+1))&&passaClin(x)).sort((a,b)=>(a.data+a.ini).localeCompare(b.data+b.ini))}
 function totais(l){return{n:l.length,h:l.reduce((s,x)=>s+horas(x),0),v:l.reduce((s,x)=>s+(Number(x.valor)||0),0)}}
 function extratoTexto(){
   const l=dadosMes(),t=totais(l);
-  let s='EXTRATO DE PLANTÕES — '+$('mes').textContent.toUpperCase()+(nome?'\n'+nome:'')+'\n\n';
-  l.forEach(x=>{s+=fmtD(x.data)+' · '+(x.local||'—')+' · '+rot(x)+' '+x.ini+'–'+x.fim+' · '+fh(horas(x))+'h · '+brl(Number(x.valor)||0)+'\n'});
-  return s+'\nTotal: '+t.n+' plantão(ões) · '+fh(t.h)+'h · '+brl(t.v);
+  let s='EXTRATO DE PLANTÕES — '+$('mes').textContent.toUpperCase()+'\n'+$('exSub').textContent+'\n\n';
+  l.forEach(x=>{s+=fmtD(x.data)+' · '+(x.local||'—')+' · '+rot(x)+' '+x.ini+'–'+x.fim+' · '+fh(horas(x))+'h'+($('exVal').checked?' · '+brl(Number(x.valor)||0):'')+'\n'});
+  return s+'\nTotal: '+t.n+' plantão(ões) · '+fh(t.h)+'h'+($('exVal').checked?' · '+brl(t.v):'');
 }
 async function abrirExtrato(){
   const l=dadosMes(),t=totais(l),tab=$('exTab');
   $('exTit').textContent='Extrato — '+$('mes').textContent;
-  $('exSub').textContent=nome||'Plantões do mês';
+  {const sv=$('exClin').value,cc=sv.startsWith('c:')?clinicas.find(z=>z.id===sv.slice(2)):null;$('exSub').textContent=(nome||'Plantões do mês')+(cc?' · '+cc.nome+(cc.endereco?' — '+cc.endereco:''):(sv.startsWith('n:')?' · '+sv.slice(2):''))}
   tab.textContent='';
-  const hr=document.createElement('tr');['Dia','Local / tipo','Horas','Valor'].forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.appendChild(th)});tab.appendChild(hr);
+  const hr=document.createElement('tr');['Dia','Local / tipo','Horas',...($('exVal').checked?['Valor']:[])].forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.appendChild(th)});tab.appendChild(hr);
   l.forEach(x=>{
     const tr=document.createElement('tr');
-    const c=[fmtD(x.data),(x.local||'—')+' · '+rot(x)+' ('+x.ini+'–'+x.fim+')',fh(horas(x))+'h',brl(Number(x.valor)||0)];
+    const c=[fmtD(x.data),(x.local||'—')+' · '+rot(x)+' ('+x.ini+'–'+x.fim+')',fh(horas(x))+'h',...($('exVal').checked?[brl(Number(x.valor)||0)]:[])];
     c.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});tab.appendChild(tr);
   });
   if(!l.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent='Nenhum plantão neste mês.';tr.appendChild(td);tab.appendChild(tr)}
   const porLocal={};l.forEach(x=>{const k=x.local||'Sem local';porLocal[k]=(porLocal[k]||0)+(Number(x.valor)||0)});
-  const tot=$('exTot');tot.textContent=t.n+' plantão(ões) · '+fh(t.h)+'h · Total '+brl(t.v);
-  Object.entries(porLocal).forEach(([k,v])=>{const s=document.createElement('small');s.textContent=k+': '+brl(v);tot.appendChild(s)});
+  const tot=$('exTot');tot.textContent=t.n+' plantão(ões) · '+fh(t.h)+'h'+($('exVal').checked?' · Total '+brl(t.v):'');
+  if($('exVal').checked&&!$('exClin').value)Object.entries(porLocal).forEach(([k,v])=>{const s=document.createElement('small');s.textContent=k+': '+brl(v);tot.appendChild(s)});
   $('exCsv').style.display='none';
   $('ov2').classList.add('open');
   try{window.__dl=window.claude?await window.claude.use('downloads'):null}catch(e){window.__dl=null}
   if(window.__dl)$('exCsv').style.display='';
 }
-$('exBtn').onclick=abrirExtrato;
+$('exBtn').onclick=()=>{popExClin();abrirExtrato()};
 $('exFechar').onclick=()=>$('ov2').classList.remove('open');
 $('exShare').onclick=async()=>{
   const txt=extratoTexto();
@@ -370,15 +407,15 @@ $('exShare').onclick=async()=>{
 };
 $('exCsv').onclick=async()=>{
   const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
-  let csv='\ufeffData;Local;Tipo;Início;Fim;Horas;Valor;Observações\n';
-  dadosMes().forEach(x=>{csv+=[x.data,q(x.local),rot(x),x.ini,x.fim,fh(horas(x)),String(Number(x.valor)||0).replace('.',','),q(x.obs)].join(';')+'\n'});
+  let csv='\ufeffData;Local;Endereço;Tipo;Início;Fim;Horas'+($('exVal').checked?';Valor':'')+';Observações\n';
+  dadosMes().forEach(x=>{csv+=[x.data,q(x.local),q(endDe(x)),rot(x),x.ini,x.fim,fh(horas(x)),...($('exVal').checked?[String(Number(x.valor)||0).replace('.',',')]:[]),q(x.obs)].join(';')+'\n'});
   try{await window.__dl.save({filename:'extrato-'+view.getFullYear()+'-'+pad(view.getMonth()+1)+'.csv',data:csv})}catch(e){aviso('Download cancelado.')}
 };
 
 /* lembretes: pop-up no app (aberto) + notificações nativas no iPhone */
 const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
 const inicioDe=x=>{const [y,m,d]=x.data.split('-').map(Number),[h,mi]=(x.ini||'0:0').split(':').map(Number);return new Date(y,m-1,d,h,mi)};
-const descr=x=>(x.local||rot(x))+' · '+x.ini+'–'+x.fim;
+const descr=x=>(x.local||rot(x))+' · '+x.ini+'–'+x.fim+(endDe(x)?' · '+endDe(x):'');
 function popup(tit,linhas){
   $('pTit').textContent=tit;const b=$('pTxt');b.textContent='';
   linhas.forEach(t=>{const p=document.createElement('p');p.textContent=t;b.appendChild(p)});
@@ -429,6 +466,94 @@ $('lembBtn').onclick=async()=>{
   pintarLembr();
   if(lembr){agendar();checar();aviso('Lembretes ligados 🔔')}else aviso('Lembretes desligados');
 };
+/* ---------- clínicas ---------- */
+let cEdit=null,cRetorno=false,cDelArm=false;
+const endDe=it=>{const c=clinicas.find(z=>z.id===it.clinicaId);return(c&&c.endereco)||''};
+const porNome=(a,b)=>(a.nome||'').localeCompare(b.nome||'');
+async function gravarC(data,id){
+  let rid=id;
+  if(storeC){const ref=id?storeC.doc(id):storeC.doc();await ref.set(data);rid=ref.id}
+  else if(!id){rid='c'+Date.now()+Math.random().toString(36).slice(2,5)}
+  const i=clinicas.findIndex(x=>x.id===rid);
+  if(i>=0)clinicas[i]={id:rid,...data};else clinicas.push({id:rid,...data});
+  if(!storeC){try{localStorage.setItem('clinicas',JSON.stringify(clinicas))}catch(e){}}
+  render();pintaClinUI();return rid;
+}
+async function apagarC(id){
+  if(storeC)await storeC.doc(id).delete();
+  clinicas=clinicas.filter(x=>x.id!==id);
+  if(!storeC){try{localStorage.setItem('clinicas',JSON.stringify(clinicas))}catch(e){}}
+  render();pintaClinUI();
+}
+function pintaClinUI(){if($('ovC').classList.contains('open'))listarClin()}
+function listarClin(){
+  const b=$('cLista');b.textContent='';
+  if(!clinicas.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhuma clínica cadastrada ainda.';b.appendChild(e)}
+  clinicas.slice().sort(porNome).forEach(c=>{
+    const bt=document.createElement('button');bt.className='item';
+    const tx=document.createElement('div');
+    const t1=document.createElement('strong');t1.textContent=c.nome;
+    const t2=document.createElement('small');t2.textContent='📍 '+(c.endereco||'sem endereço');
+    tx.appendChild(t1);tx.appendChild(t2);
+    const ed=document.createElement('span');ed.className='edit';ed.textContent='✎ editar';
+    bt.appendChild(tx);bt.appendChild(ed);bt.onclick=()=>editarClin(c);b.appendChild(bt);
+  });
+}
+function editarClin(c){
+  cEdit=c||null;cDelArm=false;
+  $('cNome').value=c?c.nome:'';$('cEnd').value=c?(c.endereco||''):'';
+  $('cTit').textContent=c?'Editar clínica':'Clínicas';
+  $('cSalvar').textContent=c?'Salvar alterações':'Salvar clínica';
+  $('cDelRow').style.display=c?'flex':'none';$('cExcluir').textContent='Excluir esta clínica';
+}
+function abrirClin(retorno){cRetorno=!!retorno;editarClin(null);listarClin();$('ovC').classList.add('open')}
+$('cBtn').onclick=()=>abrirClin(false);
+$('novaClin').onclick=()=>abrirClin(true);
+$('cFechar').onclick=()=>$('ovC').classList.remove('open');
+$('cSalvar').onclick=async()=>{
+  const nm=$('cNome').value.trim(),en=$('cEnd').value.trim();
+  if(!nm){aviso('Digite o nome da clínica 🏥');return}
+  try{
+    const antigo=cEdit;
+    const rid=await gravarC({nome:nm,endereco:en},antigo?antigo.id:undefined);
+    if(antigo&&antigo.nome!==nm){for(const x of items.filter(z=>z.clinicaId===antigo.id)){const {id:_i,...rest}=x;await gravar({...rest,local:nm},x.id)}}
+    aviso('Clínica salva 🏥');
+    if(cRetorno){popClin(editing);$('fClin').value=rid;syncClin();$('ovC').classList.remove('open')}else editarClin(null);
+  }catch(e){aviso('Não consegui salvar a clínica.')}
+};
+$('cExcluir').onclick=async()=>{
+  if(!cDelArm){cDelArm=true;$('cExcluir').textContent='Toque de novo para confirmar (os plantões já lançados continuam)';return}
+  try{await apagarC(cEdit.id);editarClin(null);aviso('Clínica removida')}catch(e){aviso('Não consegui excluir.')}
+};
+function popClin(it){
+  const s=$('fClin');s.textContent='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)};
+  add('',clinicas.length?'— escolha a clínica —':'— cadastre uma clínica primeiro —');
+  clinicas.slice().sort(porNome).forEach(c=>add(c.id,c.nome));
+  if(it&&it.local&&!clinicas.some(c=>c.id===it.clinicaId)){add('__old',it.local+' (não cadastrada)');s.value='__old'}
+  else s.value=(it&&it.clinicaId)||(!it&&clinicas.length===1?clinicas[0].id:'');
+  syncClin();
+}
+function syncClin(){
+  const v=$('fClin').value,c=clinicas.find(z=>z.id===v);
+  if(c){$('fLocal').value=c.nome;$('fEnd').textContent='📍 '+(c.endereco||'sem endereço')}
+  else{if(v!=='__old')$('fLocal').value='';$('fEnd').textContent=''}
+}
+$('fClin').onchange=syncClin;
+
+/* filtros do extrato */
+function passaClin(x){const v=($('exClin')||{}).value||'';if(!v)return true;if(v.startsWith('c:'))return x.clinicaId===v.slice(2);return !x.clinicaId&&(x.local||'')===v.slice(2)}
+function popExClin(){
+  const s=$('exClin'),ant=s.value;s.textContent='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)};
+  add('','Todas as clínicas');
+  clinicas.slice().sort(porNome).forEach(c=>add('c:'+c.id,c.nome));
+  const y=view.getFullYear(),m=view.getMonth();
+  [...new Set(items.filter(x=>(x.data||'').startsWith(y+'-'+pad(m+1))&&!x.clinicaId&&x.local).map(x=>x.local))].forEach(l=>add('n:'+l,l+' (não cadastrada)'));
+  s.value=[...s.options].some(o=>o.value===ant)?ant:'';
+}
+$('exClin').onchange=()=>abrirExtrato();
+$('exVal').onchange=()=>abrirExtrato();
 setInterval(checar,60000);
 pintarLembr();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'))});
